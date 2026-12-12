@@ -18,7 +18,12 @@ export async function login(_prev: LoginState, formData: FormData): Promise<Logi
   const { error } = await supabase.auth.signInWithPassword({ email: usernameToEmail(username), password });
   if (error) {
     if (/banned/i.test(error.message)) return { error: "Your account is turned off. Please ask the admin." };
-    if (/fetch|network/i.test(error.message)) return { error: "No internet. Check your connection and try again." };
+    if (/fetch|network/i.test(error.message)) {
+      // This runs on the server, so the phone IS online: it is our server that cannot reach Supabase
+      // (project paused, wrong NEXT_PUBLIC_SUPABASE_URL, or an outage).
+      console.error("Login: cannot reach Supabase", error.message, error.cause ?? "");
+      return { error: "The shop's server can't reach its database. Please try again, or tell the admin." };
+    }
     return { error: "Wrong username or password." };
   }
 
